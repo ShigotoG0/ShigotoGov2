@@ -2061,14 +2061,18 @@ function aiLeft(){return P.ai.d===dkey()?Math.max(0,5-P.ai.n):5}
 function vSignup(){
   var inp='width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)';
   return '<div class="auth-hero">'+SG_LOGO+'<h1>ShigotoGo</h1><p>Belajar Bahasa Jepang &amp; Persiapan SSW</p></div>'+
-   '<section class="panel"><h3>Pendaftaran Akun</h3><label class="small muted" for="sn">Nama tampilan</label><input id="sn" placeholder="Nama Lengkap" autocomplete="name" maxlength="40" style="'+inp+'"><label class="small muted" for="se">Email (identitas profil di perangkat ini)</label><input id="se" placeholder="Email" type="email" autocomplete="email" style="'+inp+'"><button class="btn primary block" data-act="signup">Buat Akun</button>'+
-   '<p class="muted small">Mode lokal: profil dan progres disimpan di perangkat ini, tanpa kata sandi dan tanpa sinkronisasi lintas perangkat. Untuk akun lintas perangkat, aplikasi perlu dihubungkan ke Firebase Authentication oleh pengelola. Simpan cadangan secara berkala dari menu Akun.</p></section>';
+   '<section class="panel"><h3>Masuk atau daftar</h3><button class="btn primary block" data-act="glogin">Masuk dengan Google</button><p class="muted small" style="text-align:center">atau buat profil di perangkat ini</p><label class="small muted" for="sn">Nama tampilan</label><input id="sn" placeholder="Nama Lengkap" autocomplete="name" maxlength="40" style="'+inp+'"><label class="small muted" for="se">Email (identitas profil di perangkat ini)</label><input id="se" placeholder="Email" type="email" autocomplete="email" style="'+inp+'"><button class="btn block" data-act="signup">Buat Akun</button>'+
+   '<p class="muted small">Mode lokal: profil dan progres disimpan di perangkat ini, tanpa kata sandi dan tanpa sinkronisasi lintas perangkat. Progres belajar tetap tersimpan di perangkat ini, termasuk saat masuk dengan Google. Simpan cadangan secara berkala dari menu Akun.</p></section>';
 }
 function signup(){
   var n=($("#sn")||{value:""}).value.trim(),e=($("#se")||{value:""}).value.trim();
   if(!n){toast("Isi nama Anda");return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast("Email belum benar");return}
   var em=normEmail(e),accs=getAccounts(),acc=accs[em];if(!acc){acc={n:n,e:em,t:dkey(),photo:"",plan:"free",until:"",mode:"local"};accs[em]=acc;saveAccounts(accs)}if(getActiveEmail()!==em){save();setActiveEmail(em);P=load()}acc.n=n;P.acct=acc;saveActiveAccount(acc);save();reg(acc);toast("Profil siap digunakan di perangkat ini");go("beranda");
+}
+function googleLogin(){
+  if(!window.__fbLogin){toast("Login Google belum siap. Periksa koneksi, lalu coba lagi.");return}
+  window.__fbLogin().catch(function(x){var c=(x&&x.code)||"galat";if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;toast(c==="auth/unauthorized-domain"?"Domain situs ini belum diizinkan di Firebase.":"Login Google gagal ("+c+")")});
 }
 async function reg(a){try{var db=window.claude?await claude.use("db"):null,us=window.claude?await claude.use("user"):null;if(!db||!us)return;var id=await us.id();if(!id)return;await db.doc("signups/"+id).set({n:a.n,e:a.e,t:a.t})}catch(e){}}
 async function ownerList(){var el=$("#own");if(!el)return;try{var us=window.claude?await claude.use("user"):null;if(!us||!(await us.isOwner()))return;var db=await claude.use("db");if(!db)return;var sn=await db.collection("signups").get();el.innerHTML='<h3>Pendaftar ('+sn.size+')</h3>'+(sn.size?sn.docs.map(function(d){var x=d.data();return '<p class="small">'+esc(x.n)+' · '+esc(x.e)+' · '+esc(x.t)+'</p>'}).join(""):'<p class="muted small">Belum ada pendaftar.</p>');el.hidden=false}catch(e){}}
@@ -3201,7 +3205,7 @@ function profileTop(){
 function render(){
   syncExamLockUI();
   if(lockedRoute())return;
-  if(!P.acct){$("#app").innerHTML=vSignup();$("#nav").innerHTML="";window.scrollTo(0,0);return}
+  if(!P.acct){$("#topbar").innerHTML="";$("#app").innerHTML=vSignup();$("#nav").innerHTML="";window.scrollTo(0,0);return}
   var v=cur();document.body.setAttribute("data-view",v);
   $("#topbar").innerHTML=examLocked()?"":profileTop();
   if(v==="kartu"&&!S.deckInit){S.deck=deckFor(S.ct);S.flip=false;S.deckInit=true}
@@ -3251,6 +3255,7 @@ $("#app").addEventListener("click",function(e){
     case"netv":try{localStorage.setItem("jft_netvoice",v==="0"?"0":"1")}catch(x){}NETV.bad=0;toast(v==="0"?"Memakai suara perangkat":"Memakai suara online");rerender(true);break;
     case"vtest":speak("こんにちは。日本語を べんきょうしましょう。");break;
     case"signup":signup();break;
+    case"glogin":googleLogin();break;
     case"logout":if(window.__fbLogout){window.__fbLogout().catch(function(){})}logoutAccount();P=blank();render();toast("Profil lokal telah dikeluarkan");break;
     case"askq":ask(v);break;
     case"nclose":notifClose(v);rerender(false);break;
@@ -4092,13 +4097,14 @@ sgRestoreBackup();
 try {
   const { firebaseConfig } = await import("./firebase-config.js");
   if (!firebaseConfig || !firebaseConfig.apiKey) throw new Error("Firebase belum dikonfigurasi");
-  const [{initializeApp},{getAuth,onAuthStateChanged,signOut},{getFirestore,doc,getDoc}] = await Promise.all([
+  const [{initializeApp},{getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup},{getFirestore,doc,getDoc}] = await Promise.all([
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
   ]);
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   window.__fbLogout = () => signOut(auth);
+  window.__fbLogin = () => signInWithPopup(auth, new GoogleAuthProvider());
   onAuthStateChanged(auth, async (u) => {
     if (!u) { window.__fbUser = null; return; }
     window.__fbUser = {n:u.displayName || "Pengguna", e:u.email || ""};

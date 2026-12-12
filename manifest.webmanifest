@@ -1,0 +1,49 @@
+{
+  "id": "/jft-nihongo/app.html",
+  "name": "ShigotoGo: Belajar Jepang untuk Kerja",
+  "short_name": "ShigotoGo",
+  "description": "Belajar bahasa Jepang dari A2 sampai N2, persiapan JFT-Basic dan JLPT, dengan AI Sensei.",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FB",
+  "theme_color": "#071D49",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": [
+    "education"
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Latihan Soal",
+      "short_name": "Soal",
+      "url": "./app.html#soal"
+    },
+    {
+      "name": "Tanya AI Sensei",
+      "short_name": "Sensei",
+      "url": "./app.html#sensei"
+    },
+    {
+      "name": "Buka Materi",
+      "short_name": "Materi",
+      "url": "./app.html#materi"
+    }
+  ],
+  "icons": [
+  {
+    "src": "logo-light.jpg",
+    "sizes": "192x192",
+    "type": "image/jpeg",
+    "purpose": "any"
+  },
+  {
+    "src": "logo-light.jpg",
+    "sizes": "512x512",
+    "type": "image/jpeg",
+    "purpose": "any"
+  }
+]
+}

@@ -28,6 +28,7 @@ import {firebaseConfig} from "./firebase-config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 let users=[];
+const gp=new GoogleAuthProvider();gp.setCustomParameters({prompt:"select_account"});
 const pad=n=>String(n).padStart(2,"0");
 const fmt=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const today=()=>fmt(new Date());
@@ -60,7 +61,7 @@ async function load(){
   const sn=await getDocs(query(collection(db,"users"),orderBy("createdAt","desc")));
   users=sn.docs.map(d=>({id:d.id,...d.data()}));$("s").textContent=users.length+" pengguna";render();
 }
-$("in").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());await load()}catch(e){$("s").textContent="Ditolak atau gagal: "+e.code}};
+$("in").onclick=async()=>{try{await signInWithPopup(auth,gp);await load()}catch(e){const em=auth.currentUser&&auth.currentUser.email;$("s").textContent="Ditolak atau gagal: "+e.code+(em?" (masuk sebagai "+em+")":"")}};
 $("q").oninput=render;
 </script>
 </body>

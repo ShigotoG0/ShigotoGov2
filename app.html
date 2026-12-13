@@ -1252,7 +1252,7 @@ function netQueue(items,slow,done,fail){
     var i=n++,a=mk(i),first=i===0;
     NETV.a=a;mk(i+1);
     a.onended=function(){if(tk===NETV.tk){NETV.bad=0;next()}};
-    var bad=function(){if(tk!==NETV.tk)return;NETV.a=null;NETV.bad++;if(first)fail();else done()};
+    var bad=function(){if(a.__gagal||tk!==NETV.tk)return;a.__gagal=1;NETV.a=null;NETV.bad++;if(first)fail();else done()};
     var tm=setTimeout(function(){if(tk===NETV.tk&&!a.__ok){try{a.onended=null;a.onerror=null;a.pause()}catch(e){}bad()}},4500);a.onplaying=function(){a.__ok=1;clearTimeout(tm)};var bad0=bad;bad=function(){clearTimeout(tm);bad0()};a.onerror=function(){bad()};var p;try{p=a.play()}catch(e){bad();return}if(p&&p.catch)p.catch(function(){bad()});
   };
   next();

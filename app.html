@@ -3232,7 +3232,7 @@ function render(){
   syncExamLockUI();
   window.scrollTo(0,0);
 }
-function rerender(keepScroll){var y=window.scrollY;syncExamLockUI();if(lockedRoute())return;var v=cur();$("#topbar").innerHTML=examLocked()?"":profileTop();$("#app").innerHTML=VIEWS[v]();if(v==="akun")ownerList();if(v==="soal"&&S.G&&S.G.mode==="write")initCanvas();syncExamLockUI();if(keepScroll)window.scrollTo(0,y)}
+function rerender(keepScroll){if(!P.acct)return;var y=window.scrollY;syncExamLockUI();if(lockedRoute())return;var v=cur();$("#topbar").innerHTML=examLocked()?"":profileTop();$("#app").innerHTML=VIEWS[v]();if(v==="akun")ownerList();if(v==="soal"&&S.G&&S.G.mode==="write")initCanvas();syncExamLockUI();if(keepScroll)window.scrollTo(0,y)}
 window.addEventListener("hashchange",function(){
   if(examLocked()&&(location.hash||"")!=="#soal"){
     var target=location.hash||"#soal";

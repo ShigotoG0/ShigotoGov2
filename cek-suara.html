@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cek suara ShigotoGo</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:560px}button{display:block;width:100%;font:inherit;padding:14px;margin:14px 0 4px;border-radius:12px;border:1px solid #888}p{margin:4px 0;word-break:break-word}</style></head>
+<body>
+<h1>Cek suara</h1>
+<p>Naikkan volume media, lalu ketuk satu per satu. Setelah itu screenshot halaman ini.</p>
+<button id="b1">1. Bunyi bip</button><p id="r1">belum dites</p>
+<button id="b2">2. File MP3</button><p id="r2">belum dites</p>
+<button id="b3">3. Suara HP (bahasa Jepang)</button><p id="r3">belum dites</p>
+<button id="b4">4. Suara online Google</button><p id="r4">belum dites</p>
+<p id="info"></p>
+<script>
+var $=function(i){return document.getElementById(i)},log=function(i,t){$(i).textContent=t};
+$("b1").onclick=function(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();c.resume();o.connect(c.destination);o.frequency.value=660;o.start();o.stop(c.currentTime+1);log("r1","diputar (status: "+c.state+")")}catch(e){log("r1","gagal: "+e.name)}};
+function play(src,r){var a=new Audio(src),ok=false;log(r,"memuat...");
+  a.onplaying=function(){ok=true;log(r,"sedang diputar (volume "+a.volume+")")};
+  a.onended=function(){log(r,"selesai diputar")};
+  a.onerror=function(){log(r,"gagal dimuat (kode "+(a.error&&a.error.code)+")")};
+  a.play().catch(function(e){log(r,"ditolak: "+e.name)});
+  setTimeout(function(){if(!ok&&$(r).textContent==="memuat...")log(r,"macet, tidak mulai dalam 6 detik")},6000)}
+$("b2").onclick=function(){play("listening-1.mp3","r2")};
+$("b4").onclick=function(){play("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q="+encodeURIComponent("こんにちは"),"r4")};
+$("b3").onclick=function(){if(!("speechSynthesis" in window)){log("r3","browser ini tidak mendukung suara HP");return}
+  var vs=speechSynthesis.getVoices(),ja=vs.filter(function(v){return /^ja/i.test(v.lang)}),u=new SpeechSynthesisUtterance("こんにちは"),head="suara total "+vs.length+", Jepang "+ja.length+". ",mulai=false;
+  u.lang="ja-JP";if(ja[0])u.voice=ja[0];
+  u.onstart=function(){mulai=true;log("r3",head+"sedang diputar")};u.onend=function(){log("r3",head+"selesai diputar")};u.onerror=function(e){log("r3",head+"gagal: "+e.error)};
+  log("r3",head+"memulai...");speechSynthesis.cancel();speechSynthesis.speak(u);
+  setTimeout(function(){if(!mulai)log("r3",head+"tidak mulai dalam 6 detik")},6000)};
+if(window.speechSynthesis)speechSynthesis.getVoices();
+$("info").textContent=navigator.userAgent;
+</script>
+</body></html>

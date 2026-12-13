@@ -2234,7 +2234,7 @@ function sayAIsys(G,from,end,htk){
     us.forEach(function(g,i){
       var u=new SpeechSynthesisUtterance(g.say),gotB=false;
       u.lang="ja-JP";u.rate=rate;u.pitch=VS_PITCH[qs.st]||1;
-      if(v)u.voice=v;
+      if(v)u.voice=v;else if(!i&&jaVoices().length===0)toast("HP ini belum punya suara bahasa Jepang. Buka cek-suara.html.");
       u.onstart=function(){
         if(htk!==HL.tk)return;
         hlSet(G.key,g.u,0);
@@ -2286,6 +2286,7 @@ function sayAI(t){
     var dev=function(){if(fired||tk!==NETV.tk)return;fired=true;NETV.a=null;NETV.bad++;sayAIsys(G,it.u,end,htk)};
     a.onended=function(){if(fired||tk!==NETV.tk)return;fired=true;NETV.bad=0;next()};
     a.onerror=dev;
+    var mulai=false;a.onplaying=function(){mulai=true};setTimeout(function(){if(!mulai&&!fired&&tk===NETV.tk){a.pause();dev()}},4500);
     var p;try{p=a.play()}catch(e){dev();return}
     if(p&&p.catch)p.catch(dev);
   };

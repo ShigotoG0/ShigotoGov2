@@ -2060,21 +2060,39 @@ function aiLeft(){return P.ai.d===dkey()?Math.max(0,5-P.ai.n):5}
 
 function vSignup(){
   var inp='width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)';
+  var up=window.SG_AUTH==="up",ent=' onkeydown="if(event.key===\'Enter\')this.closest(\'section\').querySelector(\'[data-act=auth]\').click()"';
   return '<div class="auth-hero">'+SG_LOGO+'<h1>ShigotoGo</h1><p>Belajar Bahasa Jepang &amp; Persiapan SSW</p></div>'+
-   '<section class="panel"><h3>Masuk atau daftar</h3><button class="btn primary block" data-act="glogin">Masuk dengan Google</button><p class="muted small" style="text-align:center">atau buat profil di perangkat ini</p><label class="small muted" for="sn">Nama tampilan</label><input id="sn" placeholder="Nama Lengkap" autocomplete="name" maxlength="40" style="'+inp+'"><label class="small muted" for="se">Email (identitas profil di perangkat ini)</label><input id="se" placeholder="Email" type="email" autocomplete="email" style="'+inp+'"><button class="btn block" data-act="signup">Buat Akun</button>'+
-   '<p class="muted small">Mode lokal: profil dan progres disimpan di perangkat ini, tanpa kata sandi dan tanpa sinkronisasi lintas perangkat. Progres belajar tetap tersimpan di perangkat ini, termasuk saat masuk dengan Google. Simpan cadangan secara berkala dari menu Akun.</p></section>';
+   '<section class="panel"><h3>'+(up?"Daftar akun baru":"Masuk")+'</h3>'+
+   (up?'<label class="small muted" for="sn">Nama</label><input id="sn" placeholder="Nama Lengkap" autocomplete="name" maxlength="40" style="'+inp+'">':'')+
+   '<label class="small muted" for="se">Email (Gmail)</label><input id="se" placeholder="nama@gmail.com" type="email" autocomplete="email" style="'+inp+'">'+
+   '<label class="small muted" for="sp">Kata sandi</label><input id="sp" type="password" placeholder="Minimal 6 karakter" autocomplete="'+(up?"new-password":"current-password")+'" style="'+inp+'"'+ent+'>'+
+   (up?'<p class="muted small">Buat kata sandi khusus untuk ShigotoGo. Jangan pakai kata sandi Gmail Anda.</p>':'')+
+   '<button class="btn primary block" data-act="auth">'+(up?"Daftar":"Masuk")+'</button>'+
+   (up?'':'<button class="btn ghost block" data-act="forgot">Lupa kata sandi?</button>')+
+   '<button class="btn block" data-act="authmode">'+(up?"Sudah punya akun? Masuk":"Belum punya akun? Daftar")+'</button></section>';
 }
-function signup(){
-  var n=($("#sn")||{value:""}).value.trim(),e=($("#se")||{value:""}).value.trim();
-  if(!n){toast("Isi nama Anda");return}
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast("Email belum benar");return}
-  var em=normEmail(e),accs=getAccounts(),acc=accs[em];if(!acc){acc={n:n,e:em,t:dkey(),photo:"",plan:"free",until:"",mode:"local"};accs[em]=acc;saveAccounts(accs)}if(getActiveEmail()!==em){save();setActiveEmail(em);P=load()}acc.n=n;P.acct=acc;saveActiveAccount(acc);save();reg(acc);toast("Profil siap digunakan di perangkat ini");go("beranda");
+function authError(x){
+  var c=(x&&x.code)||"galat";
+  var m={"auth/invalid-credential":"Email atau kata sandi salah.","auth/wrong-password":"Email atau kata sandi salah.","auth/user-not-found":"Email atau kata sandi salah.",
+    "auth/email-already-in-use":"Email ini sudah terdaftar. Silakan masuk.","auth/weak-password":"Kata sandi minimal 6 karakter.","auth/invalid-email":"Email belum benar.",
+    "auth/too-many-requests":"Terlalu banyak percobaan. Coba lagi nanti.","auth/network-request-failed":"Tidak ada koneksi internet.","auth/operation-not-allowed":"Masuk dengan email belum diaktifkan di Firebase."};
+  toast(m[c]||("Gagal ("+c+")"));
 }
-function googleLogin(){
-  if(!window.__fbLogin){toast("Login Google belum siap. Periksa koneksi, lalu coba lagi.");return}
-  window.__fbLogin().catch(function(x){var c=(x&&x.code)||"galat";if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;toast(c==="auth/unauthorized-domain"?"Domain situs ini belum diizinkan di Firebase.":"Login Google gagal ("+c+")")});
+function authEmail(){var e=normEmail(($("#se")||{value:""}).value.trim());if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast("Email belum benar");return ""}return e}
+function doAuth(btn){
+  if(!window.__fbSignIn){toast("Layanan masuk belum siap. Periksa koneksi, lalu coba lagi.");return}
+  var up=window.SG_AUTH==="up",n=($("#sn")||{value:""}).value.trim(),e=authEmail(),p=($("#sp")||{value:""}).value;
+  if(!e)return;
+  if(up&&!n){toast("Isi nama Anda");return}
+  if(p.length<6){toast("Kata sandi minimal 6 karakter");return}
+  btn.disabled=true;history.replaceState(null,"","#beranda");
+  (up?window.__fbRegister(n,e,p):window.__fbSignIn(e,p)).catch(function(x){btn.disabled=false;authError(x)});
 }
-async function reg(a){try{var db=window.claude?await claude.use("db"):null,us=window.claude?await claude.use("user"):null;if(!db||!us)return;var id=await us.id();if(!id)return;await db.doc("signups/"+id).set({n:a.n,e:a.e,t:a.t})}catch(e){}}
+function forgotPass(){
+  if(!window.__fbReset){toast("Layanan masuk belum siap. Periksa koneksi, lalu coba lagi.");return}
+  var e=authEmail();if(!e)return;
+  window.__fbReset(e).then(function(){toast("Jika email terdaftar, link atur ulang sudah dikirim. Cek juga folder spam.")}).catch(authError);
+}
 async function ownerList(){var el=$("#own");if(!el)return;try{var us=window.claude?await claude.use("user"):null;if(!us||!(await us.isOwner()))return;var db=await claude.use("db");if(!db)return;var sn=await db.collection("signups").get();el.innerHTML='<h3>Pendaftar ('+sn.size+')</h3>'+(sn.size?sn.docs.map(function(d){var x=d.data();return '<p class="small">'+esc(x.n)+' · '+esc(x.e)+' · '+esc(x.t)+'</p>'}).join(""):'<p class="muted small">Belum ada pendaftar.</p>');el.hidden=false}catch(e){}}
 function vSensei(){
   var qs=["Apa beda は dan が?","Jelaskan bentuk て","Kapan pakai に dan で?","Buatkan 3 soal partikel"];
@@ -2410,7 +2428,7 @@ function vAkun(){
   var h='<header class="ax-head"><h2>Akun saya</h2></header>'+
    '<section class="ax-me"><div class="ax-me-top"><span class="ax-av">'+av+'</span><div class="ax-id"><b>'+esc(nm)+'</b><span>'+esc(who.e||"")+'</span><span class="ax-chip'+(pr?' prem':'')+'">'+(pr?axIco("crown")+'Premium':'Paket Free')+'</span></div></div>'+
    (pr?'<p class="ax-until">Berlaku sampai '+esc(f.until)+'</p>':'')+
-   '<div class="ax-me-act"><button class="btn" data-act="profile">Edit profil</button><button class="btn" data-act="logout">Keluar profil</button></div></section>';
+   '<div class="ax-me-act"><button class="btn" data-act="profile">Edit profil</button><button class="btn" data-act="logout">Keluar</button></div></section>';
   var rows=[["Kana, kosakata & kartu",1,1],["Percakapan",1,1],["Soal harian, Moji·Goi & Kaiwa",1,1],["Tata bahasa & kata kerja","8 pola awal","Semua"],["Kanji","20 dasar","Semua"],["Chōkai & Dokkai","5 soal/hari","Tanpa batas"],["Simulasi mini",0,"Tanpa batas"],["Sensei","5 tanya/hari","Tanpa batas"]];
   function cell(v){return v===1?axIco("check"):v===0?'<span class="ax-no" aria-label="Tidak tersedia">—</span>':esc(v)}
   var cmp='<section class="ax-cmp" role="table" aria-label="Perbandingan paket Free dan Premium"><div class="ax-cmp-h" role="row"><span role="columnheader">Fitur</span><span role="columnheader">Free'+(pr?'':'<i>Aktif</i>')+'</span><span class="p" role="columnheader">Premium'+(pr?'<i>Aktif</i>':'')+'</span></div>'+
@@ -3254,9 +3272,10 @@ $("#app").addEventListener("click",function(e){
     case"pkgback":S.pick=null;rerender(false);break;
     case"netv":try{localStorage.setItem("jft_netvoice",v==="0"?"0":"1")}catch(x){}NETV.bad=0;toast(v==="0"?"Memakai suara perangkat":"Memakai suara online");rerender(true);break;
     case"vtest":speak("こんにちは。日本語を べんきょうしましょう。");break;
-    case"signup":signup();break;
-    case"glogin":googleLogin();break;
-    case"logout":if(window.__fbLogout){window.__fbLogout().catch(function(){})}logoutAccount();P=blank();render();toast("Profil lokal telah dikeluarkan");break;
+    case"auth":doAuth(document.querySelector("[data-act=auth]"));break;
+    case"authmode":window.SG_AUTH=window.SG_AUTH==="up"?"in":"up";render();break;
+    case"forgot":forgotPass();break;
+    case"logout":if(window.__fbLogout){window.__fbLogout().catch(function(){})}logoutAccount();P=blank();window.SG_AUTH="in";render();toast("Anda sudah keluar");break;
     case"askq":ask(v);break;
     case"nclose":notifClose(v);rerender(false);break;
     case"remind":makeReminder();break;
@@ -4097,21 +4116,33 @@ sgRestoreBackup();
 try {
   const { firebaseConfig } = await import("./firebase-config.js");
   if (!firebaseConfig || !firebaseConfig.apiKey) throw new Error("Firebase belum dikonfigurasi");
-  const [{initializeApp},{getAuth,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup},{getFirestore,doc,getDoc}] = await Promise.all([
+  const [{initializeApp},{getAuth,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,sendPasswordResetEmail},{getFirestore,doc,getDoc,setDoc,serverTimestamp}] = await Promise.all([
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
   ]);
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   window.__fbLogout = () => signOut(auth);
-  window.__fbLogin = () => signInWithPopup(auth, new GoogleAuthProvider());
+  let newName = "";
+  auth.languageCode = "id";
+  window.__fbSignIn = (e, p) => signInWithEmailAndPassword(auth, e, p);
+  window.__fbReset = (e) => sendPasswordResetEmail(auth, e);
+  window.__fbRegister = async (n, e, p) => {
+    newName = n;
+    const c = await createUserWithEmailAndPassword(auth, e, p);
+    await updateProfile(c.user, {displayName: n}).catch(() => {});
+  };
   onAuthStateChanged(auth, async (u) => {
     if (!u) { window.__fbUser = null; return; }
-    window.__fbUser = {n:u.displayName || "Pengguna", e:u.email || ""};
+    window.__fbUser = {n:u.displayName || newName || "Pengguna", e:u.email || ""};
     window.__fbToken = () => u.getIdToken();
     try {
       const snap = await getDoc(doc(db,"users",u.uid));
       const data = snap.exists() ? snap.data() : {};
+      if (!snap.exists()) {
+        // daftarkan pengguna baru agar muncul di admin.html
+        setDoc(doc(db,"users",u.uid), {name:window.__fbUser.n, email:window.__fbUser.e, plan:"free", until:"", createdAt:serverTimestamp()}).catch(() => {});
+      }
       window.__fbPlan = {plan:data.plan || "free", until:data.until || ""};
     } catch (err) { window.__fbPlan = {plan:"free",until:""}; }
     window.dispatchEvent(new Event("planready"));

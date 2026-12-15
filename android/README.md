@@ -2,7 +2,7 @@
 
 Aplikasi ini hanya pembungkus: ia membuka `https://shigotog0.github.io/ShigotoGov2/app.html` lewat Chrome (Trusted Web Activity). Semua perubahan di situs langsung terlihat di aplikasi, jadi APK **tidak perlu dibangun ulang** tiap kali situs berubah. Bangun ulang hanya kalau mengganti ikon, nama, atau alamat situs.
 
-Aplikasi tidak meminta izin apa pun. Mikrofon dan suara dikelola Chrome, sama seperti di situs.
+Aplikasi tidak meminta izin Android apa pun. Mikrofon dan suara dijalankan oleh Chrome, bukan oleh aplikasi ini, jadi izinnya diminta Chrome seperti di situs.
 
 ## Mengambil dan memasang APK
 
@@ -19,7 +19,7 @@ Aplikasi tidak meminta izin apa pun. Mikrofon dan suara dikelola Chrome, sama se
 
 ## Kunci tanda tangan
 
-Selama belum ada rahasia repo, tiap build dibuat dengan kunci sementara yang berbeda. Akibatnya APK baru **tidak bisa dipasang di atas** yang lama: hapus dulu aplikasi lama. Data belajar tidak hilang karena tersimpan di Chrome dan akun.
+Selama belum ada rahasia repo, tiap build dibuat dengan kunci sementara yang berbeda. Akibatnya APK baru **tidak bisa dipasang di atas** yang lama: hapus dulu aplikasi lama. Data situs tidak ikut hilang karena disimpan oleh Chrome, bukan oleh aplikasi pembungkus.
 
 Untuk kunci tetap:
 

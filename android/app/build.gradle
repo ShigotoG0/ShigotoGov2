@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Nomor build diberikan GitHub Actions lewat -PappVersionCode=... (di komputer sendiri otomatis 1).
+def buildNumber = (project.findProperty('appVersionCode') ?: '1').toString().toInteger()
+
+android {
+    namespace 'app.shigotogo'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.shigotogo'
+        minSdk 26
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    // Kunci tanda tangan dibaca dari variabel lingkungan, jadi tidak ada rahasia di repo.
+    def keystorePath = System.getenv('KEYSTORE_FILE')
+    if (keystorePath) {
+        signingConfigs {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

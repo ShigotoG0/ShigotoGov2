@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="soal"
+        android:shortcutShortLabel="@string/shortcut_soal_short"
+        android:shortcutLongLabel="@string/shortcut_soal_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://shigotog0.github.io/ShigotoGov2/app.html#soal"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.shigotogo" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sensei"
+        android:shortcutShortLabel="@string/shortcut_sensei_short"
+        android:shortcutLongLabel="@string/shortcut_sensei_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://shigotog0.github.io/ShigotoGov2/app.html#sensei"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.shigotogo" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="materi"
+        android:shortcutShortLabel="@string/shortcut_materi_short"
+        android:shortcutLongLabel="@string/shortcut_materi_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://shigotog0.github.io/ShigotoGov2/app.html#materi"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="app.shigotogo" />
+    </shortcut>
+</shortcuts>

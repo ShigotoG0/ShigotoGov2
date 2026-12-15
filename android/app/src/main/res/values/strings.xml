@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShigotoGo</string>
+
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://shigotog0.github.io\"}}]</string>
+
+    <string name="shortcut_soal_short">Soal</string>
+    <string name="shortcut_soal_long">Latihan Soal</string>
+    <string name="shortcut_sensei_short">Sensei</string>
+    <string name="shortcut_sensei_long">Tanya AI Sensei</string>
+    <string name="shortcut_materi_short">Materi</string>
+    <string name="shortcut_materi_long">Buka Materi</string>
+</resources>

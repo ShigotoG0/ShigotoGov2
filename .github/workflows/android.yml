@@ -1,0 +1,138 @@
+name: Bangun APK Android
+
+on:
+  push:
+    branches: [android-app, main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: bangun-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setujui lisensi Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      # Tanpa rahasia di repo: kalau 4 rahasia di bawah belum dibuat, kunci sementara dibuat tiap build.
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.p12"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KS"
+            ALIAS="$SECRET_KEY_ALIAS"
+            STORE_PASS="$SECRET_STORE_PASS"
+            KEY_PASS="${SECRET_KEY_PASS:-$SECRET_STORE_PASS}"
+            echo "SIGNING_KIND=tetap (dari rahasia repo)" >> "$GITHUB_ENV"
+          else
+            STORE_PASS="$(openssl rand -hex 16)"
+            KEY_PASS="$STORE_PASS"
+            ALIAS="shigotogo"
+            echo "::add-mask::$STORE_PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=ShigotoGo, O=ShigotoGo, C=ID" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+            echo "SIGNING_KIND=sementara (berubah tiap build)" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "KEYSTORE_FILE=$KS"
+            echo "KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "KEY_ALIAS=$ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Bangun APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PappVersionCode="$GITHUB_RUN_NUMBER" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Periksa APK
+        run: |
+          APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          [ -n "$APK" ] || { echo "APK tidak ditemukan"; exit 1; }
+          cp "$APK" "$RUNNER_TEMP/ShigotoGo.apk"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/ShigotoGo.apk" | tee "$RUNNER_TEMP/certs.txt"
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/ShigotoGo.apk" \
+            | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|launchable-activity|application-label:)" \
+            | tee "$RUNNER_TEMP/badging.txt"
+
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA256="$(grep 'SHA-256 digest' "$RUNNER_TEMP/certs.txt" | head -n 1 | awk '{print $NF}' | tr a-f A-F | sed 's/../&:/g; s/:$//')"
+          {
+            echo "Build nomor ${GITHUB_RUN_NUMBER} dari commit ${GITHUB_SHA::7}."
+            echo
+            echo "Cara pasang: unduh ShigotoGo.apk, buka, lalu izinkan pemasangan dari sumber ini jika diminta."
+            echo
+            echo "- Kunci tanda tangan: ${SIGNING_KIND}"
+            echo "- SHA-256 sertifikat: ${SHA256}"
+            echo
+            echo "Isi paket:"
+            echo '```'
+            cat "$RUNNER_TEMP/badging.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+          gh release delete build-gagal --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release delete apk-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create apk-latest "$RUNNER_TEMP/ShigotoGo.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "ShigotoGo APK (build ${GITHUB_RUN_NUMBER})" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      # Log build gagal dipasang di rilis "Build gagal" supaya bisa dibaca tanpa membuka Actions.
+      - name: Laporkan kegagalan
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Build nomor ${GITHUB_RUN_NUMBER} gagal (commit ${GITHUB_SHA::7})."
+            echo
+            echo '```'
+            if [ -f "$RUNNER_TEMP/build.log" ]; then
+              grep -n -A 14 'What went wrong' "$RUNNER_TEMP/build.log" | head -n 40 || true
+              echo '...'
+              tail -n 40 "$RUNNER_TEMP/build.log"
+            else
+              echo "Tidak ada log build; kegagalan terjadi sebelum Gradle berjalan."
+            fi
+            echo '```'
+          } > "$RUNNER_TEMP/gagal.md"
+          gh release delete build-gagal --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create build-gagal \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Build gagal (nomor ${GITHUB_RUN_NUMBER})" \
+            --notes-file "$RUNNER_TEMP/gagal.md"

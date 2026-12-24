@@ -1946,9 +1946,9 @@ function vQuizMenu(){
   var done=P.days[dkey()],w=P.wrong.filter(function(i){return QB[i]}).length;
   return'<header class="pg-hd"><p class="eyebrow">Latihan</p><h2>Latihan dan evaluasi</h2></header>'+
    lvHead("a2")+'<div class="menu"><button class="mi main" data-act="daily"><span class="a">Soal harian · 10 soal</span><span class="b">'+(done?'Selesai hari ini dengan skor '+done.s+'/'+done.t+'. Anda boleh mengulang.':'Soal berganti setiap hari: 3 kosakata, 3 percakapan, 2 menyimak, 2 membaca')+'</span><span class="go">→</span></button>'+
-   '<button class="mi" data-act="fullexam"><span class="a">'+(isPrem()?'':'🔒 ')+'⏱ Ujian penuh · 50 soal</span><span class="b">60 menit, tanpa jawaban langsung, perkiraan skor JFT'+(isPrem()?'':' · Premium')+'</span><span class="go">→</span></button>'+
+   '<button class="mi" data-act="fullexam"><span class="a">Ujian penuh · 50 soal</span><span class="b">60 menit, tanpa jawaban langsung, perkiraan skor JFT'+(isPrem()?'':' · Premium')+'</span><span class="go">→</span></button>'+
    '<button class="mi" data-act="sim"><span class="a">'+(isPrem()?'':(freeOK("sim")?'':'🔒 '))+'Simulasi mini · 20 soal</span><span class="b">5 soal dari tiap bagian, campur acak'+(isPrem()?'':(freeOK("sim")?' · gratis 1× per minggu':' · jatah minggu ini habis'))+'</span><span class="go">→</span></button>'+
-   '<button class="mi" data-act="nav" data-v="bukusalah"><span class="a">📕 Buku Salah</span><span class="b">'+(w?w+' soal · '+bsDue().length+' jatuh tempo':'Belum ada soal yang salah')+'</span><span class="go">→</span></button></div>'+
+   '<button class="mi" data-act="nav" data-v="bukusalah"><span class="a">Buku Salah</span><span class="b">'+(w?w+' soal · '+bsDue().length+' jatuh tempo':'Belum ada soal yang salah')+'</span><span class="go">→</span></button></div>'+
    '<h4 class="sub">Per bagian</h4><div class="menu">'+["m","k","c","d"].map(typeBtn).join("")+'</div>'+
    '<h4 class="sub">Game latihan · '+GAMES.length+' game</h4><div class="menu">'+GAMES.map(function(g){return'<button class="mi" data-act="g" data-v="'+g[0]+'"><span class="a">'+g[1]+' '+g[2]+'</span><span class="b">'+g[3]+'</span><span class="go">→</span></button>'}).join("")+'</div>'+
    lvHead("n5")+'<p class="muted small">Level pemula. Urutan yang disarankan: kosakata dan tata bahasa, menyimak, membaca, lalu simulasi.</p><div class="menu lv1">'+["n5","n5c","n5d","n5s"].map(n5Btn).join("")+'</div>'+
@@ -4329,5 +4329,38 @@ html:root[data-theme] .chip{transition:background .2s,border-color .2s,color .2s
 html:root[data-theme] .chip.on,html:root[data-theme] .chip[aria-selected="true"]{background:linear-gradient(135deg,#4F9BFF 0%,#2563EB 100%)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 12px rgba(37,99,235,.25)}
 html:root[data-theme="light"] .toast{background:linear-gradient(135deg,#1F5FE0,#0B1F4D)!important;color:#fff!important}
 html:root[data-theme="dark"] .toast{background:linear-gradient(135deg,#EAF1FF,#CFE0FF)!important;color:#0B1F4D!important}
+</style>
+<style id="sg-polos">
+/* Tampilan polos: warna solid, garis tipis, rata kiri, tanpa gradasi dan bayangan. */
+html:root[data-theme="light"]{--pl-bg:#FFFFFF;--pl-ink:#0B1F4D;--pl-sub:#4A5568;--pl-line:#D5DAE3;--pl-main:#1F4FA3;--pl-on:#FFFFFF;--pl-red:#B8325F}
+html:root[data-theme="dark"]{--pl-bg:#0F1524;--pl-ink:#E9ECF4;--pl-sub:#A8B1C4;--pl-line:#2C3650;--pl-main:#8FB2FF;--pl-on:#0B1430;--pl-red:#FF9DB8}
+html:root[data-theme] body{background:var(--pl-bg)!important}
+html:root[data-theme] body #app *,html:root[data-theme] body #nav,html:root[data-theme] body #nav *,html:root[data-theme] body #topbar *{box-shadow:none!important;text-shadow:none!important}
+html:root[data-theme] body #app .panel,html:root[data-theme] body #app .sensei-card,html:root[data-theme] body #app .lock-card,html:root[data-theme] body #app .absen,html:root[data-theme] body #app .fuji{background:none!important;border:0!important;border-top:1px solid var(--pl-line)!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
+html:root[data-theme] body #app .menu{gap:0!important}
+html:root[data-theme] body #app .mi,html:root[data-theme] body #app .hub-r{background:none!important;border:0!important;border-bottom:1px solid var(--pl-line)!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;margin:0!important;transform:none!important}
+html:root[data-theme] body #app .mi .a,html:root[data-theme] body #app .hub-r b{color:var(--pl-ink)!important}
+html:root[data-theme] body #app .mi .b,html:root[data-theme] body #app .hub-r small{color:var(--pl-sub)!important}
+html:root[data-theme] body #app .mi .go,html:root[data-theme] body #app .hub-r .go{color:var(--pl-main)!important}
+html:root[data-theme] body #app .hub-r .i,html:root[data-theme] body #app .qk .i{background:none!important;border:1px solid var(--pl-line)!important;color:var(--pl-ink)!important;border-radius:6px!important}
+html:root[data-theme] body #app .qk,html:root[data-theme] body #app .stat,html:root[data-theme] body #app .chip,html:root[data-theme] body #app .lrow{background:none!important;border:1px solid var(--pl-line)!important;border-radius:6px!important}
+html:root[data-theme] body #app .btn.primary,html:root[data-theme] body #app .sc-cta{background:var(--pl-main)!important;color:var(--pl-on)!important;border:0!important;border-radius:6px!important}
+html:root[data-theme] body #app .hub-g{background:none!important;color:var(--pl-ink)!important;padding:0!important;font-size:1.05rem!important}
+html:root[data-theme] body #app header.ph{background:none!important;border:0!important;border-radius:0!important;padding:4px 0 8px!important;text-align:left!important;min-height:0!important}
+html:root[data-theme] body #app header.ph::after{content:none!important;display:none!important}
+html:root[data-theme] body #app header.ph::before{font-size:1rem!important;letter-spacing:0!important;color:var(--pl-red)!important;text-align:left!important;margin:0!important;padding:0!important}
+html:root[data-theme] body #app header.ph h1,html:root[data-theme] body #app header.ph h2{font:700 1.55rem/1.25 var(--body)!important;letter-spacing:0!important;text-transform:none!important;color:var(--pl-ink)!important;margin:2px 0 0!important;text-align:left!important}
+html:root[data-theme] body #app h1.gr{background:none!important;border:0!important;padding:0!important;text-align:left!important;font-weight:700!important}
+html:root[data-theme] body #app .kick,html:root[data-theme] body #app .eyebrow,html:root[data-theme] body #app .sub,html:root[data-theme] body #app .pbadge{text-transform:none!important;letter-spacing:0!important}
+html:root[data-theme] body #nav::before,html:root[data-theme] body #nav::after,html:root[data-theme] body #nav .tabs::before,html:root[data-theme] body nav.tabs::before{content:none!important;display:none!important}
+html:root[data-theme] body nav.tabs{background:var(--pl-bg)!important;border:0!important;border-top:1px solid var(--pl-line)!important;border-image:none!important}
+html:root[data-theme] body nav.tabs a{background:none!important;color:var(--pl-sub)!important}
+html:root[data-theme] body nav.tabs a[aria-current="page"],html:root[data-theme] body nav.tabs a[aria-current="page"] *{color:var(--pl-main)!important}
+html:root[data-theme] body nav.tabs a::before,html:root[data-theme] body nav.tabs a::after,html:root[data-theme] body nav.tabs a *::before,html:root[data-theme] body nav.tabs a *::after{background:none!important}
+html:root[data-theme] body nav.tabs a .kj2,html:root[data-theme] body nav.tabs a .lb{background:none!important}
+html:root[data-theme] body #app .lock-ic{display:none!important}
+html:root[data-theme] body #app [class*=notif],html:root[data-theme] body #app [class*=banner]{border-radius:6px!important}
+html:root[data-theme] body nav a:not(#_):not(#__){background:none!important}
+html:root[data-theme] body nav a[aria-current="page"]:not(#_):not(#__),html:root[data-theme] body nav a[aria-current="page"]:not(#_):not(#__) *{color:var(--pl-main)!important;stroke:currentColor}
 </style>
 </body></html>

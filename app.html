@@ -1136,7 +1136,7 @@ var QB=[
 
 /* ---------- Penyimpanan progres ---------- */
 var KEY="jft-basic-progress-v1";
-function blank(){return{days:{},stats:{},known:{},wrong:[],done:{},open:{},seen:{},last:null,log:[],best:{},plan:"free",until:"",ai:{d:"",n:0},vs:{st:"calm",vn:"",rt:"n",dl:"id-ID"},fr:{day:"",c:0,d:0,wk:0,sim:0},acct:null,srs:{},placement:null,placementDraft:null,qv:0,learning:{questionsAnswered:0,quizCompletions:0,cardReviews:0,lastStudyAt:0}}}
+function blank(){return{days:{},stats:{},known:{},wrong:[],wrongInfo:{},done:{},open:{},seen:{},last:null,log:[],best:{},plan:"free",until:"",ai:{d:"",n:0},vs:{st:"calm",vn:"",rt:"n",dl:"id-ID"},fr:{day:"",c:0,d:0,wk:0,sim:0},acct:null,srs:{},placement:null,placementDraft:null,qv:0,learning:{questionsAnswered:0,quizCompletions:0,cardReviews:0,lastStudyAt:0}}}
 var SG_QB_DROP=[127,128,129,130,131,132,133,134,135,136,137,138,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208];
 function sgPurgeAdv(p){try{var adv=/^n[23]/;
   if(p.lvx&&typeof p.lvx==="object"){delete p.lvx.b1;delete p.lvx.b2}
@@ -1923,7 +1923,7 @@ function startQuiz(mode,arg){
   else if(mode==="type"){label="Latihan "+TYPES[arg].n;ids=shuffle(idsOf(arg),r).slice(0,(isPrem()||(arg!=="c"&&arg!=="d"))?10:5)}
   else if(mode==="sim"){label="Simulasi mini";["m","k","c","d"].forEach(function(t){ids=ids.concat(shuffle(idsOf(t),r).slice(0,5))})}
   else if(mode==="full"){label="Ujian penuh";var cf={m:12,k:12,c:13,d:13};["m","k","c","d"].forEach(function(t){ids=ids.concat(shuffle(idsOf(t),r).slice(0,cf[t]))})}
-  else if(mode==="redo"){label="Ulang soal yang salah";ids=P.wrong.filter(function(i){return QB[i]}).slice(0,20)}
+  else if(mode==="redo"){label="Ulang soal yang salah";var due=bsDue();ids=(due.length?due:P.wrong.filter(function(i){return QB[i]})).slice(0,20)}
   if(!ids.length){toast("Belum ada soal untuk dikerjakan");return}
   S.Q={mode:mode,label:label,items:build(ids,r),i:0,picks:[],reveal:{},saved:false};
   if(mode==="full"){S.Q.t0=Date.now();S.Q.end=S.Q.t0+3600000;clearInterval(S.tmr);S.tmr=setInterval(fullTick,1000)}
@@ -1948,7 +1948,7 @@ function vQuizMenu(){
    lvHead("a2")+'<div class="menu"><button class="mi main" data-act="daily"><span class="a">Soal harian · 10 soal</span><span class="b">'+(done?'Selesai hari ini dengan skor '+done.s+'/'+done.t+'. Anda boleh mengulang.':'Soal berganti setiap hari: 3 kosakata, 3 percakapan, 2 menyimak, 2 membaca')+'</span><span class="go">→</span></button>'+
    '<button class="mi" data-act="fullexam"><span class="a">'+(isPrem()?'':'🔒 ')+'⏱ Ujian penuh · 50 soal</span><span class="b">60 menit, tanpa jawaban langsung, perkiraan skor JFT'+(isPrem()?'':' · Premium')+'</span><span class="go">→</span></button>'+
    '<button class="mi" data-act="sim"><span class="a">'+(isPrem()?'':(freeOK("sim")?'':'🔒 '))+'Simulasi mini · 20 soal</span><span class="b">5 soal dari tiap bagian, campur acak'+(isPrem()?'':(freeOK("sim")?' · gratis 1× per minggu':' · jatah minggu ini habis'))+'</span><span class="go">→</span></button>'+
-   '<button class="mi" data-act="redo" '+(w?'':'disabled')+'><span class="a">Ulang soal yang salah</span><span class="b">'+(w?w+' soal menunggu diulang':'Belum ada soal yang salah')+'</span><span class="go">→</span></button></div>'+
+   '<button class="mi" data-act="nav" data-v="bukusalah"><span class="a">📕 Buku Salah</span><span class="b">'+(w?w+' soal · '+bsDue().length+' jatuh tempo':'Belum ada soal yang salah')+'</span><span class="go">→</span></button></div>'+
    '<h4 class="sub">Per bagian</h4><div class="menu">'+["m","k","c","d"].map(typeBtn).join("")+'</div>'+
    '<h4 class="sub">Game latihan · '+GAMES.length+' game</h4><div class="menu">'+GAMES.map(function(g){return'<button class="mi" data-act="g" data-v="'+g[0]+'"><span class="a">'+g[1]+' '+g[2]+'</span><span class="b">'+g[3]+'</span><span class="go">→</span></button>'}).join("")+'</div>'+
    lvHead("n5")+'<p class="muted small">Level pemula. Urutan yang disarankan: kosakata dan tata bahasa, menyimak, membaca, lalu simulasi.</p><div class="menu lv1">'+["n5","n5c","n5d","n5s"].map(n5Btn).join("")+'</div>'+
@@ -1987,15 +1987,37 @@ function vQuiz(){
    '<p class="qtext" style="white-space:pre-line">'+esc(q.q)+'</p>'+ctx+sp+'<div class="opts">'+opts+'</div>'+fb+
    '<div class="row">'+(ans?'<button class="btn primary" data-act="next" style="flex:1">'+(last?'Lihat hasil':'Soal berikutnya')+'</button>':'')+'</div>';
 }
+/* Buku Salah: soal salah diulang hari ini, lalu +1 hari, lalu +3 hari; lulus setelah 3x benar pada jadwalnya. */
+var BS_GAP=[0,1,3];
+function bsInfo(id){return (P.wrongInfo&&P.wrongInfo[id])||{n:1,box:0,due:""}}
+function bsDue(){var t=dkey();return P.wrong.filter(function(i){return QB[i]&&bsInfo(i).due<=t})}
+function bsGrade(id,ok){
+  if(!P.wrongInfo)P.wrongInfo={};
+  var wi=P.wrong.indexOf(id),x=bsInfo(id);
+  if(!ok){P.wrongInfo[id]={n:wi<0?1:x.n+1,box:0,due:dkey()};if(wi<0)P.wrong.push(id);return}
+  if(wi<0||x.due>dkey())return;
+  var box=x.box+1;
+  if(box>=BS_GAP.length){P.wrong.splice(wi,1);delete P.wrongInfo[id];return}
+  var d=new Date();d.setDate(d.getDate()+BS_GAP[box]);
+  P.wrongInfo[id]={n:x.n,box:box,due:dkey(d)};
+}
+function vBukuSalah(){
+  var ids=P.wrong.filter(function(i){return QB[i]}),due=bsDue().length,t=dkey();
+  ids.sort(function(a,b){var x=bsInfo(a),y=bsInfo(b);return x.due<y.due?-1:x.due>y.due?1:y.n-x.n});
+  var list=ids.map(function(i){
+    var q=QB[i],x=bsInfo(i),it=build([i],Math.random)[0],c=it.opts.filter(function(o){return o.ok})[0].t;
+    var when=x.due<=t?"Jatuh tempo":"Diulang "+x.due.split("-").reverse().join("/");
+    return '<div class="rev"><span class="tag">'+TYPES[q.t].n+'</span><p class="muted small">'+when+' · salah '+x.n+'× · tahap '+(x.box+1)+' dari '+BS_GAP.length+'</p><p style="white-space:pre-line">'+esc(q.q)+'</p>'+(q.ctx?'<div class="doc" lang="ja">'+esc(q.ctx)+'</div>':'')+(q.say?'<div class="doc" lang="ja">'+esc(q.say)+'</div>':'')+'<details><summary>Lihat jawaban</summary><p><b>Jawaban:</b> '+esc(c)+'</p><p class="muted small">'+esc(q.e)+'</p></details></div>'}).join("");
+  return '<header class="pg-hd"><p class="eyebrow">Latihan</p><h2>Buku Salah</h2><p class="muted small">Soal yang salah muncul lagi hari ini, lalu 1 hari dan 3 hari kemudian. Lulus setelah 3 kali benar sesuai jadwal.</p></header>'+
+   (ids.length?'<button class="btn primary block" data-act="redo">'+(due?'Ulang '+Math.min(due,20)+' soal jatuh tempo':'Latihan bebas (jadwal tidak berubah)')+'</button><section class="panel"><h3>'+ids.length+' soal dalam buku</h3>'+list+'</section>':'<section class="panel"><p>Belum ada soal yang salah. Kerjakan latihan, nanti soal yang salah terkumpul di sini.</p></section>');
+}
 function finishQuiz(){
   var Q=S.Q;if(Q.saved)return;Q.saved=true;
   var c=0;
   Q.items.forEach(function(it,i){
     var ok=it.opts[Q.picks[i]]&&it.opts[Q.picks[i]].ok,t=it.q.t;
     var s=P.stats[t]||(P.stats[t]={c:0,t:0});s.t++;if(ok){s.c++;c++}P.seen[it.id]=1;
-    var wi=P.wrong.indexOf(it.id);
-    if(ok&&wi>=0)P.wrong.splice(wi,1);
-    if(!ok&&wi<0)P.wrong.push(it.id);
+    bsGrade(it.id,ok);
   });
   Q.score=c;addLog({d:dkey(),k:"quiz",m:Q.mode,t:Q.label,s:c,n:Q.items.length});
   if(Q.mode==="daily"&&!P.days[dkey()])P.days[dkey()]={s:c,t:Q.items.length};
@@ -3542,6 +3564,7 @@ VIEWS.akun=function(){return sgOldAccount()+sgBackupPanel()};
 VIEWS.belajar=function(){return sgOldLearn()+'<section class="panel sg-action"><h3>Alat bantu belajar</h3><button class="btn block" data-act="nav" data-v="placement">Placement Test</button><button class="btn block" data-act="nav" data-v="pengulangan">Pengulangan kosakata</button></section>'};
 VIEWS.kartu=function(){var h=sgOldCards();return h.replace('<div class="chips">','<p class="muted small">Review terjadwal: '+sgSrsDue().length+' kata jatuh tempo. <a href="#pengulangan">Buka SRS</a></p><div class="chips">')};
 VIEWS.placement=sgPlacementView;VIEWS.pengulangan=sgSrsView;
+VIEWS.bukusalah=vBukuSalah;PARENT.bukusalah="soal";BACK.bukusalah="soal";
 PARENT.placement="belajar";PARENT.pengulangan="belajar";BACK.placement="belajar";BACK.pengulangan="belajar";
 
 /* Additional styles scoped to stage-one components; original brand tokens are reused. */
